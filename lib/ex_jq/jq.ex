@@ -7,32 +7,16 @@ defmodule JQ do
     File.close(fd)
 
     try do
-      args = ["-cf", query_path, file_path]
+      args = ["-bcf", query_path, file_path]
       case System.cmd("jq", args, stderr_to_stdout: true) do
         {_, code} = error when is_integer(code) and code != 0 ->
           raise(SystemCmdException, result: error, command: "jq", args: args)
 
         {value, code} when is_integer(code) and code == 0 ->
-          result = value
+          result = IO.inspect(value)
           unless result, do: raise(NoResultException)
 
-          # postprocess the result
-          fd = File.open!(file_path, [:write, :utf8])
-          IO.write(fd, result)
-          File.close(fd)
-          args = ["formatter.py", file_path, "2", "180", "8"]
-          case System.cmd("python3", args, stderr_to_stdout: true) do
-            {_, code} = error when is_integer(code) and code != 0 ->
-              raise(SystemCmdException, result: error, command: "python", args: args)
-
-            {value, code} when is_integer(code) and code == 0 ->
-              result = value
-              unless result, do: raise(NoResultException)
-              result
-
-            error ->
-              raise(UnknownException, error)
-          end
+          result
         error ->
           raise(UnknownException, error)
       end
@@ -79,7 +63,7 @@ defmodule JQ do
   #         IO.write(fd, result)
   #         File.close(fd)
   #         args = ["formatter.py", json1_path, "2", "180", "8"]
-  #         case System.cmd("python3", args, stderr_to_stdout: true) do
+  #         case System.cmd("python", args, stderr_to_stdout: true) do
   #           {_, code} = error when is_integer(code) and code != 0 ->
   #             raise(SystemCmdException, result: error, command: "python", args: args)
 
